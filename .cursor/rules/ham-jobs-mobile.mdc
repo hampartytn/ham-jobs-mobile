@@ -1,0 +1,116 @@
+---
+description: Authoritative engineering rules for the HAM Jobs mobile repository
+alwaysApply: true
+---
+
+> **Before any code change:** read this rules file, `AGENTS.md`, and `docs/ARCHITECTURE.md`. Follow feature-based layout, shared HTTP client, RTK Query for API state, RxDB for offline reference data, TypeScript strict, ESLint clean, Jest tests for logic.
+
+# Authority and workflow
+
+- This is the single source of truth for code in `ham-jobs-mobile`.
+- Inspect existing code and relevant backend documentation before editing. Update
+  existing sources instead of creating duplicate abstractions or documentation.
+- Preserve unrelated behavior and changes. Implement only the requested step.
+- Before handoff or commit, run `npm run format`, `npm run lint`,
+  `npm run typecheck`, and `npm test`. Never bypass failures.
+- Never commit secrets, `.env`, signing keys, tokens, or credentials.
+
+# TypeScript and code quality
+
+- Write application code in TypeScript with `strict: true`.
+- Do not use `any`. If an external type forces it, add the narrowest local
+  suppression and a comment explaining why. Prefer `unknown` plus narrowing.
+- Use ES6+ syntax: `const`, arrow functions, destructuring, and modules. Never
+  use `var`.
+- Keep one concern per file and keep files near or below 150 lines. Split by
+  responsibility when a file grows beyond that guideline.
+- Keep business logic, validation, and transformations out of JSX.
+- Use single quotes and trailing commas. Do not scatter unexplained literals.
+- ESLint warnings are failures; code must pass `npm run lint`.
+
+# React Native
+
+- Use functional components only. Never add class components.
+- Use React hooks according to their documented semantics. Extract reusable
+  stateful behavior to one `useXxx` hook per file under global or feature hooks.
+- Use `React.memo`, `useMemo`, and `useCallback` only for referential correctness
+  or after profiling identifies a benefit.
+- Wrap the application in `SafeAreaProvider`. Full-screen UI must use
+  `SafeAreaScreen`, `SafeAreaView`, or `useSafeAreaInsets`.
+- Use `useWindowDimensions` or `useResponsiveLayout`; never hardcode device
+  dimensions. Support small phones, accessibility scaling, and tablets.
+- Consume colors, spacing, and typography from `src/theme/`; do not duplicate
+  visual constants in feature components.
+- Keep the React Native New Architecture and Hermes enabled. Prefer maintained
+  community packages before custom native code. Add native modules only for a
+  concrete device capability.
+
+# Feature boundaries
+
+Every product feature belongs under `src/features/<featureName>/`:
+
+```text
+ui/       presentational components and screens
+model/    types, validators, and pure business logic
+api/      feature requests using the shared client or RTK Query
+hooks/    feature-specific hooks
+index.ts  deliberate public exports
+```
+
+- Never combine UI, business logic, and API calls in one screen file.
+- Feature internals are private. Other features import only from `index.ts`.
+- Shared code belongs in `components`, `hooks`, `services`, `theme`, `types`, or
+  `utils` only when it is genuinely used across features.
+
+# Networking, state, and persistence
+
+- All HTTP traffic goes through `src/services/api/http.ts` and its single
+  configured client. Never call raw `fetch` in screens, hooks, or features.
+- Reuse typed `get`, `post`, `patch`, and `delete` methods with dynamic paths,
+  query parameters, and bodies. Do not create endpoint-specific HTTP wrappers.
+- Base URL, common headers, bearer-token injection, and error normalization
+  belong in the shared API client.
+- RTK Query owns server state: requests, caching, retries, refetching, loading,
+  errors, and tag invalidation. Its `baseQuery` must delegate to the shared HTTP
+  client rather than implementing another fetch path.
+- RxDB owns persistent offline reference data such as languages, genders,
+  states, and cities. Do not mirror that data in Redux.
+- The production React Native RxDB SQLite adapter requires an approved RxDB
+  Premium license. Until licensing is approved, keep the typed storage boundary
+  and schemas but do not ship the 500-document trial adapter as production
+  persistence.
+- Store access, refresh, and registration tokens only through secure storage.
+  Never store tokens in Redux persistence, AsyncStorage, RxDB, logs, or source.
+- Consult current official RxDB documentation before changing schemas,
+  migrations, storage adapters, or synchronization code. Do not guess its API.
+- Step 2 performs no live backend requests and contains no endpoint business
+  logic.
+
+# Testing and debugging
+
+- Use Jest and React Native Testing Library.
+- Add `.test.ts` or `.test.tsx` coverage for every utility, custom hook, and
+  pure business-logic function. Mock external boundaries, not implementation
+  details.
+- `npm test` must pass in CI.
+- Use the built-in React Native DevTools for Hermes JavaScript/React debugging.
+  Flipper integration was removed from modern React Native templates; do not
+  add it. Use Android Studio and Xcode for native debugging.
+- Keep Redux DevTools enabled only in development builds.
+
+# Performance and native work
+
+- Follow current official React Native guidance for FlatList configuration,
+  build speed, JavaScript loading, profiling, timers, and memory leaks.
+- Use official Codegen, Native Module, cross-platform C++, and Fabric guidance
+  if native work becomes necessary.
+- Profile before optimizing. Avoid premature memoization and native code.
+
+# Product boundaries
+
+- Backend contracts are authoritative in
+  `../ham-backend-api/docs/frontend-flow.md` and its API sheets.
+- Mobile authentication is OTP-only; never invent a password flow.
+- Step 2 adds foundations only: no auth, OTP, onboarding, Aadhaar, push,
+  deep-linking, production UI, or live API behavior.
+- Release signing credentials and keystores must remain outside Git.
