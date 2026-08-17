@@ -1,0 +1,1 @@
+export const MOCK_MOBILE_NUMBER = '9999999999';

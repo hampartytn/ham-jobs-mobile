@@ -20,10 +20,24 @@ buildscript {
 
 apply plugin: "com.facebook.react.rootproject"
 
-project(":react-native-screens") {
-    afterEvaluate {
-        android.defaultConfig.externalNativeBuild.cmake.arguments(
+def applySharedCxxLibraries = { projectPath ->
+    def nativeProject = findProject(projectPath)
+    if (nativeProject == null) {
+        return
+    }
+
+    nativeProject.afterEvaluate {
+        def androidExtension = it.extensions.findByName("android")
+        if (androidExtension == null) {
+            return
+        }
+
+        androidExtension.defaultConfig.externalNativeBuild.cmake.arguments(
             "-DCMAKE_CXX_STANDARD_LIBRARIES=-lc++_shared -latomic -lm"
         )
     }
 }
+
+applySharedCxxLibraries(":react-native-screens")
+applySharedCxxLibraries(":react-native-nitro-modules")
+applySharedCxxLibraries(":react-native-mmkv")
